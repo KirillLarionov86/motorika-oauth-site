@@ -131,5 +131,90 @@
       </section>
     </div>
   </main>
+  <script>
+(() => {
+  const endpoint = 'https://script.google.com/macros/s/AKfycbynKRXpWNG6cJfVlYt61GuCfvHt9RSk_DIXbYOJbQ_k0JmQZmXLkam4gQn0cQZkwoc/exec';
+  const params = new URLSearchParams(location.search);
+  const staff = /^0[1-9]$/.test(params.get('id')) ? params.get('id') : '';
+  const test = params.get('test') === '1';
+  const prefix = 'qr-review:pending:';
+  const identity = 'qr-review:browser:' + (test ? 'test:' : '') + staff;
+  const pending = new Map();
+  const day = 86400000;
+  let browser;
+  let sending = false;
+  let attempt = 0;
+  let retryTimer;
+
+  // Each visit remains usable if storage or the collection service is unavailable.
+  try {
+    const known = JSON.parse(localStorage.getItem(identity) || 'null');
+    if (known && known.expires > Date.now()) browser = known.id;
+    if (!browser) {
+      browser = crypto.randomUUID();
+      localStorage.setItem(identity, JSON.stringify({ id: browser, expires: Date.now() + 30 * day }));
+    }
+    for (const key of Object.keys(localStorage).filter(key => key.startsWith(prefix))) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (saved && Date.now() - saved.time < day) pending.set(saved.event.id, saved);
+        else localStorage.removeItem(key);
+      } catch { localStorage.removeItem(key); }
+    }
+  } catch { /* In private or restricted storage, retain the events in memory. */ }
+  browser ||= crypto.randomUUID();
+
+  function batch() {
+    return Array.from(pending.values()).sort((a,b) => a.time - b.time).slice(0,24).map(x => x.event);
+  }
+
+  async function send() {
+    if (sending || !pending.size) return;
+    clearTimeout(retryTimer);
+    const events = batch();
+    sending = true;
+    try {
+      const result = await fetch(endpoint, {
+        method: 'POST', body: JSON.stringify(events), keepalive: true,
+        credentials: 'omit', referrerPolicy: 'no-referrer'
+      });
+      if (!result.ok || !(await result.json()).ok) throw new Error('Unconfirmed');
+      for (const event of events) {
+        pending.delete(event.id);
+        try { localStorage.removeItem(prefix + event.id); } catch {}
+      }
+      attempt = 0;
+    } catch { attempt++; }
+    finally { sending = false; }
+    if (pending.size && attempt < 5)
+      retryTimer = setTimeout(send, attempt ? Math.min(60000, 2000 * 2 ** attempt) : 0);
+  }
+
+  function record(type, details = {}) {
+    const event = {id: crypto.randomUUID(), browser, staff, test, type, ...details};
+    const saved = {time: Date.now(), event};
+    pending.set(event.id, saved);
+    try { localStorage.setItem(prefix + event.id, JSON.stringify(saved)); } catch {}
+    send();
+  }
+
+  function leaving() {
+    if (pending.size && navigator.sendBeacon) navigator.sendBeacon(endpoint, JSON.stringify(batch()));
+  }
+
+  function trackLink(e) {
+    if (e.type === 'auxclick' && e.button !== 1) return;
+    const link = e.target.closest('a[data-platform]');
+    if (link) record('click', {shop: link.closest('[data-workshop]').dataset.workshop, platform: link.dataset.platform});
+  }
+
+  document.addEventListener('click', trackLink);
+  document.addEventListener('auxclick', trackLink);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') leaving(); });
+  window.addEventListener('pagehide', leaving);
+  window.addEventListener('online', () => { attempt = 0; send(); });
+  record('open');
+})();
+  </script>
 </body>
 </html>

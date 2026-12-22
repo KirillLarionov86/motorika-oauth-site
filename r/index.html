@@ -75,6 +75,17 @@
       h2 { margin-bottom: 1.1rem; }
     }
     @media (min-width: 701px) { h1 span { display: block; } }
+
+    .capabilities {margin:0 0 1.15rem;border-bottom:1px solid var(--line);}
+    .capabilities summary {display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;font-weight:600;color:#365e59;list-style:none}
+    .capabilities summary::-webkit-details-marker {display:none}
+    .capabilities summary::after {content:"";width:.45rem;height:.45rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:.35rem}
+    .capabilities[open] summary::after {transform:rotate(225deg)}
+    .capabilities summary:focus-visible {outline:2px solid #365e59;outline-offset:2px}
+    .capabilities dl {margin:.3rem 0 1.2rem}
+    .capabilities dt {font-weight:650;margin-top:.7rem}
+    .capabilities dd {margin:.1rem 0;color:var(--muted)}
+    .capabilities dt small {display:inline;white-space:nowrap;font-weight:400}
   </style>
 </head>
 <body>
@@ -121,6 +132,19 @@
         </nav>
       </section>
       <section id="workshops" tabindex="-1" aria-labelledby="choose">
+        <details class="capabilities">
+          <summary>Что мы умеем</summary>
+          <dl>
+            <dt>Часы</dt><dd>Ремонт кварцевых и механических часов.</dd>
+            <dt>Ювелирная мастерская</dt><dd>Ремонт украшений и изготовление ювелирных изделий на заказ.</dd>
+            <dt>Гравировка</dt><dd>Нанесение надписей на изделия.</dd>
+            <dt>Заточка <small>Только в Голливуде</small></dt><dd>Заточка ножей и грумерского инструмента.</dd>
+            <dt>Ателье <small>Только в Голливуде</small></dt><dd>Ремонт и подгонка одежды.</dd>
+            <dt>Смартфоны <small>Только в Голливуде</small></dt><dd>Ремонт смартфонов.</dd>
+            <dt>Ключи</dt><dd>Изготовление дубликатов ключей.</dd>
+            <dt>Очки</dt><dd>Ремонт очков.</dd>
+          </dl>
+        </details>
         <h2 id="choose">В какой мастерской вы были?</h2>
         <nav aria-label="Выбор мастерской">
           <a class="row branch" href="#okhta"><span><strong>Охта Молл</strong><small>Брантовская дорога, 3</small></span></a>
